@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#101338">
+<meta name="description" content="ふわふわの言葉の泡を重ねて、四つの仲間を見つけよう。時間を気にせず遊べるオリジナルことばパズル。">
+<title>ことば泡 ｜ ことばのマージパズル</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.33' cy='.28'%3E%3Cstop stop-color='%23b5faff'/%3E%3Cstop offset='.38' stop-color='%235ad8ed'/%3E%3Cstop offset='1' stop-color='%237f56ec'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)' stroke='white' stroke-opacity='.8' stroke-width='2'/%3E%3Cellipse cx='22' cy='17' rx='8' ry='4' fill='white' fill-opacity='.78' transform='rotate(-28 22 17)'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#101338;--ink:#f4f4ff;--muted:#a9b5dc;--cyan:#83eaff;--pink:#ffb5eb;--gold:#ffedab;--safe-bottom:env(safe-area-inset-bottom,0px);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 12%,#312a67 0,#171b46 37%,#101338 76%);color:var(--ink)}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:3px solid #a9fbff;outline-offset:3px}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.76}
+main{position:relative;width:min(100%,520px);height:100svh;min-height:320px;margin:auto;display:grid;grid-template-rows:auto auto 1fr auto;gap:clamp(6px,1.3svh,12px);padding:max(9px,env(safe-area-inset-top)) 14px calc(9px + var(--safe-bottom));isolation:isolate}
+header,.brand,.head-actions,.topline,.scoreline,.button-row,.progress,.hint-row{display:flex;align-items:center}
+header{height:42px;justify-content:space-between}
+.brand{gap:9px;font-size:19px;font-weight:900;letter-spacing:.1em;color:#eef8ff}
+.brand-mark{width:33px;height:33px;display:grid;place-items:center;position:relative;border-radius:50%;border:1px solid #c8feff9c;background:radial-gradient(ellipse at 32% 26%,#fff5b0,#69ecf0 24%,#6859dd 65%,#282c73);box-shadow:0 0 20px #75ebff62,inset 0 0 10px #fff8}
+.brand-mark::after{content:"";position:absolute;inset:4px 11px auto 6px;height:5px;border-radius:50%;background:#fffaf0c9;transform:rotate(-25deg)}
+.head-actions{gap:7px}
+.small-btn{height:34px;min-width:36px;border-radius:20px;border:1px solid #dbedff47;background:#ffffff0b;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;color:#e8f2ff;font-weight:700;font-size:12px;transition:background .16s,transform .15s}
+.small-btn:active,.primary:active,.bubble:active{transform:scale(.97)}
+.small-btn:hover{background:#ffffff19}
+.small-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.intro{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;min-height:59px}
+h1{font-size:clamp(22px,6vw,29px);line-height:1.1;margin:0;font-weight:900;letter-spacing:.09em;background:linear-gradient(100deg,#a4f6ff,#e6d6ff 49%,#ffc9ef);color:transparent;background-clip:text;-webkit-background-clip:text}
+.tagline{font-size:12px;color:#bac8ed;letter-spacing:.035em;margin:4px 0 0;grid-column:1}
+.topline{grid-column:2;grid-row:1/3;gap:7px;justify-content:flex-end}
+.badge{font-size:11px;letter-spacing:.03em;padding:6px 9px;border-radius:20px;border:1px solid #d6ebff25;background:#fff1;color:#dae6ff;white-space:nowrap}
+.badge b{color:#fff;font-size:13px}
+.play-area{min-height:0;display:grid;grid-template-rows:auto 1fr auto;gap:8px;position:relative}
+.scoreline{height:28px;justify-content:space-between;padding:0 3px;color:#cad5f2;font-size:12px;font-weight:700;letter-spacing:.03em}
+.scoreline b{color:var(--gold);font:800 17px ui-rounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.score-left,.score-right{display:flex;align-items:center;gap:6px}
+.gem{color:#a9eaff}
+.board{position:relative;min-height:0;overflow:hidden;border:1px solid #a8c9ff4f;border-radius:25px;padding:clamp(7px,2vw,13px);background:radial-gradient(ellipse at 47% 4%,#5467a431,transparent 58%),linear-gradient(155deg,#172555c9,#171a46d6 63%,#171c4ae8);box-shadow:inset 0 1px #ffffff18,0 13px 45px #06091f5c;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(3px,1.25vw,9px);touch-action:none;user-select:none;-webkit-user-select:none}
+.board::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(1px 1px at 9% 12%,#fff9 50%,transparent 100%),radial-gradient(1.3px 1.3px at 82% 22%,#d1e5ffbd 50%,transparent 100%),radial-gradient(1px 1px at 21% 79%,#b4e8ffad 50%,transparent 100%),radial-gradient(1px 1px at 93% 70%,#ffe4ffbe 50%,transparent 100%),radial-gradient(1px 1px at 60% 48%,#fff8 50%,transparent 100%),radial-gradient(1.5px 1.5px at 45% 88%,#d2daffad 50%,transparent 100%)}
+.bubble{--hue:193;position:relative;z-index:1;align-self:center;justify-self:center;width:min(100%,11.2svh,100px);height:auto;aspect-ratio:1;border:1px solid #e6ffffbd;border-radius:50%;display:grid;place-items:center;padding:5px;overflow:hidden;color:#faffff;text-align:center;text-shadow:0 1px 3px #1a3986,0 2px 6px #11183b;font-size:clamp(10px,2.7vw,15px);font-weight:850;line-height:1.25;letter-spacing:.015em;background:radial-gradient(ellipse at 30% 20%,#fff8 0%,#fff2 10%,transparent 26%),radial-gradient(ellipse at 68% 78%,hsl(var(--hue) 90% 58% / .72),transparent 58%),radial-gradient(ellipse at 36% 31%,hsl(var(--hue) 93% 77% / .77),hsl(var(--hue) 88% 60% / .88) 45%,hsl(var(--hue) 76% 41% / .85) 100%);box-shadow:inset -5px -7px 12px #080f455c,inset 3px 4px 9px #fff8,0 4px 12px #06091f66;transition:filter .18s,box-shadow .2s,transform .2s;animation:bob var(--float,4.6s) ease-in-out var(--delay,0s) infinite alternate;cursor:grab}
+.bubble::before{content:"";position:absolute;top:10%;left:17%;width:32%;height:12%;border-radius:50%;background:linear-gradient(90deg,#ffffffad,#ffffff22);filter:blur(.5px);transform:rotate(-31deg);pointer-events:none}
+.bubble::after{content:"";position:absolute;right:13%;bottom:18%;width:11%;height:11%;border-radius:50%;background:#ffffff53;box-shadow:0 0 9px #fff4;pointer-events:none}
+.bubble:hover{filter:brightness(1.12);box-shadow:inset -5px -7px 12px #080f454a,inset 3px 4px 9px #fff9,0 0 17px #9df9ff91,0 5px 13px #06091f69}
+.bubble.selected,.bubble.hinted{z-index:4;box-shadow:inset -5px -7px 12px #080f454a,inset 3px 4px 9px #fff9,0 0 0 3px #fff6,0 0 25px 6px #87f4ffd1;filter:brightness(1.16);animation:glow 1s ease-in-out infinite alternate}
+.bubble.dragging{z-index:10;animation:none;cursor:grabbing;filter:brightness(1.25);box-shadow:0 0 0 4px #fff8,0 0 35px 9px #93f4ffc9,0 14px 30px #03061e87;transition:none;touch-action:none}
+.bubble.wrong{animation:wrong .32s ease-in-out!important}
+.bubble.merging{z-index:6;animation:merge .34s cubic-bezier(.15,.83,.3,1.25) forwards}
+.bubble.cluster{--hue:268;width:min(108%,12.5svh,112px);font-size:clamp(9px,2.35vw,13px);background:radial-gradient(ellipse at 30% 20%,#fff9 0%,#fff3 11%,transparent 29%),radial-gradient(ellipse at 68% 78%,#b94dddba,transparent 57%),radial-gradient(ellipse at 36% 31%,#f0aaffd9,#b36ce9e8 45%,#623cbedb);box-shadow:inset -5px -7px 14px #27135e66,inset 3px 4px 10px #fff9,0 0 20px #ba85ff58,0 5px 13px #06091f69}
+.word-stack{position:relative;z-index:1;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden}
+.word-stack span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.word-stack .join{font-size:.76em;opacity:.79;line-height:1}
+.bubble-count{position:absolute;right:8%;bottom:8%;z-index:2;border:1px solid #fff8;border-radius:20px;padding:1px 4px;background:#5235a9a8;font-size:9px;line-height:1.2;color:#fff}
+.bubble-slot{position:relative;z-index:1;min-width:0;min-height:0;display:grid;place-items:center}
+.progress-wrap{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px;padding:0 3px}
+.progress-title{font-size:11px;font-weight:800;letter-spacing:.04em;color:#bdcbee;white-space:nowrap}
+.progress{gap:clamp(4px,1.4vw,9px);justify-content:flex-end}
+.progress-item{min-width:0;display:flex;align-items:center;gap:4px;color:#c5d0ee;font-size:10px;font-weight:700;white-space:nowrap;transition:color .25s}
+.progress-dot{height:17px;width:17px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10px;border:1px solid #bddcff52;background:#ffffff0c;color:#b9c9e8}
+.progress-item.done{color:#cafff1}.progress-item.done .progress-dot{border-color:#9cffe0b0;background:#6be0c136;color:#baffea;box-shadow:0 0 12px #6cffe469}
+footer{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:center;gap:8px}
+footer .small-btn{height:39px;border-radius:13px;font-size:12px;padding:0 8px;justify-self:stretch}
+footer .primary{height:42px;border:1px solid #e0dbffaf;border-radius:14px;background:linear-gradient(130deg,#7166ef,#6e8df4 55%,#6ab6f3);color:white;font-weight:900;letter-spacing:.035em;font-size:14px;box-shadow:0 5px 18px #535cec4d,inset 0 1px #ffffff74;transition:filter .18s,transform .15s}
+footer .primary:hover{filter:brightness(1.12)}
+svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#toast{position:absolute;z-index:20;left:50%;top:43px;transform:translate(-50%,-8px);padding:9px 15px;border-radius:24px;border:1px solid #ddfaff85;background:#182655eF;color:#f6ffff;font-size:13px;font-weight:800;text-align:center;white-space:nowrap;box-shadow:0 5px 22px #0508278c;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{width:min(90vw,390px);max-height:min(86svh,650px);overflow:auto;border:1px solid #d8edff73;border-radius:25px;padding:25px 21px 20px;background:radial-gradient(ellipse at 50% -5%,#606dc563,transparent 50%),linear-gradient(155deg,#202456,#171a40);color:var(--ink);box-shadow:0 22px 90px #04051dc9;overscroll-behavior:contain}
+dialog::backdrop{background:#07091ecc;backdrop-filter:blur(8px)}
+dialog h2{margin:0 0 12px;text-align:center;font-size:24px;letter-spacing:.08em;background:linear-gradient(90deg,#a2f6ff,#ecc5ff);color:transparent;background-clip:text;-webkit-background-clip:text}
+dialog p{font-size:14px;line-height:1.85;color:#dce5fc;margin:9px 0}dialog strong{color:#a8f3ff}
+.dialog-button{width:100%;min-height:44px;border-radius:13px;border:1px solid #e0dbff8c;background:linear-gradient(115deg,#7166ef,#6e9cf4);font-weight:900;margin-top:12px}
+.dialog-sub{display:block;margin:10px auto 0;border:0;background:transparent;color:#c5d4fb;font-size:13px;padding:8px}
+#solved-list{display:grid;gap:7px;margin:15px 0}.solved-row{padding:9px 12px;border:1px solid #d9e8ff2b;border-radius:12px;background:#ffffff08}.solved-row b{color:#aaf3e4;font-size:13px}.solved-row span{display:block;color:#cad5f2;font-size:12px;margin-top:3px}
+#end-score{text-align:center;color:#cad6fa;font-size:14px}#end-score b{font-size:32px;color:var(--gold)}
+@keyframes bob{from{transform:translateY(-3px) rotate(-1deg)}to{transform:translateY(3px) rotate(1deg)}}
+@keyframes glow{from{filter:brightness(1.08)}to{filter:brightness(1.32)}}
+@keyframes wrong{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes merge{0%{transform:scale(1)}55%{transform:scale(1.23)}100%{transform:scale(.15);opacity:0}}
+@keyframes pop{0%{transform:scale(1);opacity:1}55%{transform:scale(1.24);opacity:1}100%{transform:scale(.55);opacity:0}}
+@media(max-width:390px){main{padding-right:10px;padding-left:10px}.brand{font-size:17px}.badge{padding:5px 7px}.progress-wrap{gap:5px}.progress-item{font-size:9px}.progress-dot{width:15px;height:15px}.board{gap:2px;padding:6px}.bubble{font-size:clamp(9px,2.9vw,13px);padding:3px}.bubble.cluster{font-size:clamp(8px,2.3vw,11px)}footer{gap:5px}footer .small-btn{font-size:11px;padding:0 5px}}
+@media(max-height:650px){main{gap:4px;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:calc(5px + var(--safe-bottom))}header{height:34px}.brand-mark{width:29px;height:29px}.intro{min-height:46px}.tagline{font-size:10px;margin-top:2px}.scoreline{height:22px}.play-area{gap:4px}.board{padding:5px;gap:2px}.progress-title{font-size:10px}footer .small-btn{height:34px}footer .primary{height:36px}}
+@media(max-height:500px){.bubble{width:min(100%,9svh,100px);padding:2px;font-size:clamp(8px,2svh,10px)}.bubble.cluster{width:min(100%,9svh,100px);font-size:clamp(8px,1.8svh,9px)}.bubble-count{right:4%;bottom:4%;font-size:7px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+ <header>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>ことば泡</div>
+  <div class="head-actions">
+   <button class="small-btn" id="sound" aria-label="音を消す" aria-pressed="true"><svg><use id="sound-icon" href="#icon-sound"/></svg></button>
+   <button class="small-btn" id="help" aria-label="あそびかた"><svg><use href="#icon-help"/></svg><span>あそびかた</span></button>
+  </div>
+ </header>
+ <section class="intro" aria-label="ゲーム情報">
+  <h1>ことば泡</h1>
+  <p class="tagline">ふわり、ことばを重ねて仲間を見つけよう</p>
+  <div class="topline"><span class="badge">ステージ <b id="level">1</b> / 8</span><span class="badge">💫 <b id="score">0</b></span></div>
+ </section>
+ <section class="play-area" aria-label="パズル盤">
+  <div class="scoreline"><span class="score-left"><span class="gem">✧</span> 4つの言葉で仲間が完成</span><span class="score-right">発見 <b id="sets">0</b> / 5</span></div>
+  <div class="board" id="board" role="group" aria-label="言葉の泡。仲間の泡どうしをドラッグして重ねます"></div>
+  <div class="progress-wrap"><span class="progress-title">仲間さがし</span><div class="progress" id="progress" aria-label="完成した仲間"></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+ </section>
+ <footer>
+  <button class="small-btn" id="hint"><svg><use href="#icon-sparkle"/></svg>ヒント <span id="hint-count">3</span></button>
+  <button class="primary" id="mix"><svg><use href="#icon-mix"/></svg>泡をまぜる</button>
+  <button class="small-btn" id="restart"><svg><use href="#icon-restart"/></svg>やりなおす</button>
+ </footer>
+</main>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+ <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9q3 3 0 6m2-9q6 6 0 12"/></symbol>
+ <symbol id="icon-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9l5 6m0-6-5 6"/></symbol>
+ <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 3.8 2.3c-.9.5-1.3 1-1.3 2.2m0 3h.01"/></symbol>
+ <symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="M12 2l1.9 7.1L21 11l-7.1 1.9L12 20l-1.9-7.1L3 11l7.1-1.9zM19 15l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></symbol>
+ <symbol id="icon-mix" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3m-3-3 3 3-3 3M4 17h3c2 0 3-2 4-4m3-5c1-1 2-1 3-1h3m-3-3 3 3-3 3"/></symbol>
+ <symbol id="icon-restart" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-2v-5h5"/></symbol>
+</svg>
+<dialog id="guide"><h2>あそびかた</h2><p>言葉の泡をドラッグして重ね、<strong>同じ仲間の言葉を4つ</strong>集めましょう。仲間のヒントは、そろったあとにわかります。</p><p>泡を<strong>ドラッグ</strong>するか、ひとつずつタップして選び、もうひとつをタップ。間違えても大丈夫。時間制限もペナルティもありません。</p><p>「ヒント」は、同じ仲間の泡を光らせます。泡をまぜて、5組ぜんぶを見つけると次のステージへ進みます。</p><button class="dialog-button" id="close-help">わかった</button></dialog>
+<dialog id="round-clear"><h2 id="clear-title">仲間を発見！</h2><p id="clear-sub" style="text-align:center"></p><div id="solved-list"></div><button class="dialog-button" id="continue">次のステージへ</button></dialog>
+<dialog id="restart-dialog"><h2>やりなおす？</h2><p style="text-align:center">このステージの泡とスコアをリセットします。</p><button class="dialog-button" id="restart-yes">最初からあそぶ</button><button class="dialog-sub" id="restart-cancel">このままつづける</button></dialog>
+<dialog id="game-over"><h2>ぜんぶ発見！</h2><div id="end-score"></div><p style="text-align:center">ことばの泡を見つけてくれてありがとう。</p><button class="dialog-button" id="play-again">もう一度あそぶ</button></dialog>
+<script src="puzzles.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
