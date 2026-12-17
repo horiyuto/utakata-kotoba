@@ -58,7 +58,7 @@ h1{font-size:clamp(22px,6vw,29px);line-height:1.1;margin:0;font-weight:900;lette
 .progress{gap:clamp(4px,1.4vw,9px);justify-content:flex-end}
 .progress-item{min-width:0;display:flex;align-items:center;gap:4px;color:#c5d0ee;font-size:10px;font-weight:700;white-space:nowrap;transition:color .25s}
 .progress-dot{height:17px;width:17px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10px;border:1px solid #bddcff52;background:#ffffff0c;color:#b9c9e8}
-.progress-item.done{color:#cafff1}.progress-item.done .progress-dot{border-color:#9cffe0b0;background:#6be0c136;color:#baffea;box-shadow:0 0 12px #6cffe469}
+.progress-item.locked{opacity:.42}.progress-item.done{color:#cafff1}.progress-item.done .progress-dot{border-color:#9cffe0b0;background:#6be0c136;color:#baffea;box-shadow:0 0 12px #6cffe469}
 footer{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:center;gap:8px}
 footer .small-btn{height:39px;border-radius:13px;font-size:12px;padding:0 8px;justify-self:stretch}
 footer .primary{height:42px;border:1px solid #e0dbffaf;border-radius:14px;background:linear-gradient(130deg,#7166ef,#6e8df4 55%,#6ab6f3);color:white;font-weight:900;letter-spacing:.035em;font-size:14px;box-shadow:0 5px 18px #535cec4d,inset 0 1px #ffffff74;transition:filter .18s,transform .15s}
@@ -101,7 +101,7 @@ dialog p{font-size:14px;line-height:1.85;color:#dce5fc;margin:9px 0}dialog stron
   <div class="topline"><span class="badge">ステージ <b id="level">1</b> / 8</span><span class="badge">💫 <b id="score">0</b></span></div>
  </section>
  <section class="play-area" aria-label="パズル盤">
-  <div class="scoreline"><span class="score-left"><span class="gem">✧</span> 4つの言葉で仲間が完成</span><span class="score-right">発見 <b id="sets">0</b> / 5</span></div>
+  <div class="scoreline"><span class="score-left"><span class="gem">✧</span> 4つの言葉で仲間が完成</span><span class="score-right">発見 <b id="sets">0</b> / <span id="sets-total">6</span></span></div>
   <div class="board" id="board" role="group" aria-label="言葉の泡。仲間の泡どうしをドラッグして重ねます"></div>
   <div class="progress-wrap"><span class="progress-title">仲間さがし</span><div class="progress" id="progress" aria-label="完成した仲間"></div></div>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -120,7 +120,7 @@ dialog p{font-size:14px;line-height:1.85;color:#dce5fc;margin:9px 0}dialog stron
  <symbol id="icon-mix" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3m-3-3 3 3-3 3M4 17h3c2 0 3-2 4-4m3-5c1-1 2-1 3-1h3m-3-3 3 3-3 3"/></symbol>
  <symbol id="icon-restart" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-2v-5h5"/></symbol>
 </svg>
-<dialog id="guide"><h2>あそびかた</h2><p>言葉の泡をドラッグして重ね、<strong>同じ仲間の言葉を4つ</strong>集めましょう。仲間のヒントは、そろったあとにわかります。</p><p>泡を<strong>ドラッグ</strong>するか、ひとつずつタップして選び、もうひとつをタップ。間違えても大丈夫。時間制限もペナルティもありません。</p><p>「ヒント」は、同じ仲間の泡を光らせます。泡をまぜて、5組ぜんぶを見つけると次のステージへ進みます。</p><button class="dialog-button" id="close-help">わかった</button></dialog>
+<dialog id="guide"><h2>あそびかた</h2><p>言葉の泡をドラッグして重ね、<strong>同じ仲間の言葉を4つ</strong>集めましょう。仲間のヒントは、そろったあとにわかります。</p><p>泡を<strong>ドラッグ</strong>するか、ひとつずつタップして選び、もうひとつをタップ。間違えても大丈夫。時間制限もペナルティもありません。</p><p>「ヒント」は、同じ仲間の泡を光らせます。最初に見える5組を完成させると、新しい泡がひと組ずつ現れます。隠れた仲間も合わせて6組完成させると次のステージへ進みます。</p><button class="dialog-button" id="close-help">わかった</button></dialog>
 <dialog id="round-clear"><h2 id="clear-title">仲間を発見！</h2><p id="clear-sub" style="text-align:center"></p><div id="solved-list"></div><button class="dialog-button" id="continue">次のステージへ</button></dialog>
 <dialog id="restart-dialog"><h2>やりなおす？</h2><p style="text-align:center">このステージの泡とスコアをリセットします。</p><button class="dialog-button" id="restart-yes">最初からあそぶ</button><button class="dialog-sub" id="restart-cancel">このままつづける</button></dialog>
 <dialog id="game-over"><h2>ぜんぶ発見！</h2><div id="end-score"></div><p style="text-align:center">ことばの泡を見つけてくれてありがとう。</p><button class="dialog-button" id="play-again">もう一度あそぶ</button></dialog>
