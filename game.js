@@ -44,7 +44,7 @@ function showToast(message,hold=1750){
 }
 function updateHud(){
  $("level").textContent=String(stage+1);$("score").textContent=score.toLocaleString("ja-JP");
- $("sets").textContent=String(completed);$("hint-count").textContent=String(hints);
+ $("sets").textContent=String(completed);$("sets-total").textContent=String(puzzles[stage].length);$("hint-count").textContent=String(hints);
  $("hint").disabled=hints<1;$("hint").setAttribute("aria-label",`ヒント 残り${hints}回`);
 }
 function bubbleLabel(b){
@@ -79,10 +79,10 @@ function renderBoard(shuffle=false){
 function renderProgress(){
  progress.replaceChildren();
  puzzles[stage].forEach((group,i)=>{
-  const item=document.createElement("span");item.className="progress-item"+(group.done?" done":"");
-  const dot=document.createElement("span");dot.className="progress-dot";dot.textContent=group.done?"✓":"·";
+  const item=document.createElement("span");item.className="progress-item"+(group.done?" done":"")+(group.revealed?"":" locked");
+  const dot=document.createElement("span");dot.className="progress-dot";dot.textContent=group.done?"✓":group.revealed?"·":"…";
   dot.setAttribute("aria-hidden","true");
-  item.append(dot);item.setAttribute("aria-label",group.done?`${group.category}、完成`:`未発見の仲間 ${i+1}`);progress.append(item);
+  item.append(dot);item.setAttribute("aria-label",group.done?`${group.category}、完成`:group.revealed?`未発見の仲間 ${i+1}`:`未解放の仲間 ${i+1}`);progress.append(item);
  });
 }
 function newBubble(word,category,index){
@@ -95,8 +95,8 @@ function newBubble(word,category,index){
 }
 function loadStage(){
  selected=null;pointer=null;completed=0;hints=3;wrong=0;
- const groups=puzzles[stage];groups.forEach(group=>group.done=false);
- bubbles=groups.flatMap((group,groupIndex)=>group.words.map((word,wordIndex)=>newBubble(word,groupIndex,groupIndex*4+wordIndex)));
+ const groups=puzzles[stage];groups.forEach((group,i)=>{group.done=false;group.revealed=i<5});
+ bubbles=groups.slice(0,5).flatMap((group,groupIndex)=>group.words.map((word,wordIndex)=>newBubble(word,groupIndex,groupIndex*4+wordIndex)));
  renderBoard(true);renderProgress();updateHud();
 }
 function tapBubble(bubble){
@@ -124,7 +124,14 @@ function mergeBubbles(source,target){
   setTimeout(()=>target.node.closest(".bubble-slot")?.remove(),280);
   bubbles=bubbles.filter(b=>b!==target);group.done=true;completed++;
   const bonus=100+stage*25+Math.max(0,4-wrong)*10;score+=bonus;
-  renderProgress();updateHud();showToast(`「${group.category}」の仲間を発見！  +${bonus}`,2400);
+  renderProgress();updateHud();showToast(`仲間を発見！  +${bonus}`,1800);
+   const next=puzzles[stage].find(candidate=>!candidate.revealed);
+   if(next){
+    next.revealed=true;renderProgress();const nextIndex=puzzles[stage].indexOf(next);
+    bubbles.push(...next.words.map((word,wordIndex)=>newBubble(word,nextIndex,nextIndex*4+wordIndex)));
+    updateHud();
+    setTimeout(()=>{renderBoard(true);showToast("新しい泡がやってきたよ",1800)},330);
+   }
   tone([523,659,784,1047],.095,.32);
   if(completed===puzzles[stage].length){setTimeout(showStageClear,850)}
  }else{
@@ -194,14 +201,14 @@ $("restart-yes").addEventListener("click",()=>{$("restart-dialog").close();begin
 $("help").addEventListener("click",()=>$("guide").showModal());
 $("close-help").addEventListener("click",()=>$("guide").close());
 function showStageClear(){
- if(completed!==5)return;
+ if(completed!==puzzles[stage].length)return;
  if(stage===puzzles.length-1){
   try{if(score>best){best=score;localStorage.setItem(bestKey,String(best))}}catch(error){console.warn("最高記録を保存できませんでした",error)}
   $("end-score").replaceChildren();const strong=document.createElement("b");strong.textContent=score.toLocaleString("ja-JP");$("end-score").append("今回のスコア ",strong," 点");
   $("game-over").showModal();tone([523,659,784,988,1175],.12,.46);return;
  }
  $("clear-title").textContent=`ステージ ${stage+1} クリア！`;
- $("clear-sub").textContent="5つの仲間を見つけたよ。ひと息ついたら、次の泡へ。";
+ $("clear-sub").textContent=`${puzzles[stage].length}つの仲間を見つけたよ。ひと息ついたら、次の泡へ。`;
  const list=$("solved-list");list.replaceChildren();
  for(const group of puzzles[stage]){const row=document.createElement("div");row.className="solved-row";const name=document.createElement("b"),words=document.createElement("span");name.textContent=group.category;words.textContent=group.words.join(" ・ ");row.append(name,words);list.append(row)}
  $("round-clear").showModal();tone([587,740,880,1175],.11,.42);
