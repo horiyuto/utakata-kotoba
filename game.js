@@ -5,7 +5,7 @@ const board=$("board"), progress=$("progress"), toast=$("toast");
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const bestKey="kotoba-awa.best.v1";
 let stage=0, score=0, completed=0, hints=3, wrong=0, bubbles=[], selected=null;
-let pointer=null, toastTimer=0, hintTimer=0, audio=null, muted=false, best=0;
+let pointer=null, toastTimer=0, hintTimer=0, revealTimer=0, clearTimer=0, best=0;
 try{best=Number(localStorage.getItem(bestKey))||0}catch(error){console.warn("最高記録を読み込めませんでした",error)}
 
 const paint=(()=>{
@@ -28,16 +28,6 @@ const paint=(()=>{
  reducedMotion.addEventListener("change",()=>{cancelAnimationFrame(raf);if(!reducedMotion.matches)raf=requestAnimationFrame(draw)});
  return{draw};
 })();
-function tone(notes,spacing=.075,duration=.17){
- if(muted||!window.AudioContext)return;
- try{
-  audio??=new AudioContext();if(audio.state==="suspended")audio.resume();
-  notes.forEach((hz,i)=>{const at=audio.currentTime+i*spacing,osc=audio.createOscillator(),gain=audio.createGain();
-   osc.type="sine";osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.055,at+.013);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
-   osc.connect(gain).connect(audio.destination);osc.start(at);osc.stop(at+duration+.01);
-  });
- }catch(error){console.warn("効果音を再生できませんでした",error)}
-}
 function showToast(message,hold=1750){
  clearTimeout(toastTimer);toast.textContent=message;toast.classList.add("show");
  toastTimer=setTimeout(()=>toast.classList.remove("show"),hold);
@@ -77,6 +67,7 @@ function renderBoard(shuffle=false){
  board.replaceChildren(fragment);
 }
 function renderProgress(){
+ $("music-progress").textContent=`曲のパート ${completed}/${puzzles[stage].length}`;
  progress.replaceChildren();
  puzzles[stage].forEach((group,i)=>{
   const item=document.createElement("span");item.className="progress-item"+(group.done?" done":"")+(group.revealed?"":" locked");
@@ -94,6 +85,7 @@ function newBubble(word,category,index){
  return bubble;
 }
 function loadStage(){
+ clearTimeout(hintTimer);clearTimeout(revealTimer);clearTimeout(clearTimer);gameAudio.reset();
  selected=null;pointer=null;completed=0;hints=3;wrong=0;
  const groups=puzzles[stage];groups.forEach((group,i)=>{group.done=false;group.revealed=i<5});
  bubbles=groups.slice(0,5).flatMap((group,groupIndex)=>group.words.map((word,wordIndex)=>newBubble(word,groupIndex,groupIndex*4+wordIndex)));
@@ -109,7 +101,7 @@ function failMerge(source,target){
  wrong++;
  for(const b of [source,target]){b.node.classList.remove("wrong");void b.node.offsetWidth;b.node.classList.add("wrong")}
  selected=null;
- showToast("仲間がちがうみたい。別の泡を試してみよう");tone([245,196],.09,.12);
+ showToast("仲間がちがうみたい。別の泡を試してみよう");gameAudio.play("wrong");
 }
 function mergeBubbles(source,target){
  if(!source||!target||source===target||!bubbles.includes(source)||!bubbles.includes(target))return;
@@ -124,19 +116,19 @@ function mergeBubbles(source,target){
   setTimeout(()=>target.node.closest(".bubble-slot")?.remove(),280);
   bubbles=bubbles.filter(b=>b!==target);group.done=true;completed++;
   const bonus=100+stage*25+Math.max(0,4-wrong)*10;score+=bonus;
-  renderProgress();updateHud();showToast(`仲間を発見！  +${bonus}`,1800);
-   const next=puzzles[stage].find(candidate=>!candidate.revealed);
-   if(next){
-    next.revealed=true;renderProgress();const nextIndex=puzzles[stage].indexOf(next);
-    bubbles.push(...next.words.map((word,wordIndex)=>newBubble(word,nextIndex,nextIndex*4+wordIndex)));
-    updateHud();
-    setTimeout(()=>{renderBoard(true);showToast("新しい泡がやってきたよ",1800)},330);
-   }
-  tone([523,659,784,1047],.095,.32);
-  if(completed===puzzles[stage].length){setTimeout(showStageClear,850)}
+  const next=puzzles[stage].find(candidate=>!candidate.revealed);
+  if(next){
+   next.revealed=true;const nextIndex=puzzles[stage].indexOf(next);
+   bubbles.push(...next.words.map((word,wordIndex)=>newBubble(word,nextIndex,nextIndex*4+wordIndex)));
+   revealTimer=setTimeout(()=>{renderBoard(true);showToast("新しい泡がやってきたよ",1800)},330);
+  }
+  renderProgress();showToast(`仲間を発見！  +${bonus}`,1800);
+  gameAudio.discover(completed);
+  if(completed===puzzles[stage].length){clearTimer=setTimeout(showStageClear,850)}
  }else{
   refreshBubble(target);target.node.classList.remove("merging");
-  showToast("いい感じ！ あと"+(group.words.length-target.words.length)+"つ");tone([587,784],.08,.16);
+  showToast("いい感じ！ あと"+(group.words.length-target.words.length)+"つ");
+  gameAudio.play(target.words.length===2?"pair":"trio");
  }
  updateHud();
 }
@@ -190,10 +182,10 @@ function giveHint(){
  if(!first){showToast("もう少し泡を重ねてみてね");return}
  first.node.classList.add("hinted");second.node.classList.add("hinted");
  clearTimeout(hintTimer);hintTimer=setTimeout(()=>{first.node.classList.remove("hinted");second.node.classList.remove("hinted")},2400);
- showToast("光る泡どうしが同じ仲間！",2100);tone([659,880,1175],.1,.24);
+ showToast("光る泡どうしが同じ仲間！",2100);gameAudio.play("hint");
 }
 $("hint").addEventListener("click",giveHint);
-$("mix").addEventListener("click",()=>{renderBoard(true);showToast("泡をふわっとまぜました");tone([392,523,659],.065,.16)});
+$("mix").addEventListener("click",()=>{renderBoard(true);showToast("泡をふわっとまぜました");gameAudio.play("mix")});
 function beginAgain(){score=0;stage=0;loadStage();$("game-over").close();$("round-clear").close();showToast("新しい泡が浮かんできたよ",1500)}
 $("restart").addEventListener("click",()=>$("restart-dialog").showModal());
 $("restart-cancel").addEventListener("click",()=>$("restart-dialog").close());
@@ -202,25 +194,35 @@ $("help").addEventListener("click",()=>$("guide").showModal());
 $("close-help").addEventListener("click",()=>$("guide").close());
 function showStageClear(){
  if(completed!==puzzles[stage].length)return;
+ $("restart-dialog").close();$("guide").close();
+ const goal=wrong===0?"ミスなし達成！":`このステージのミス：${wrong}回。次はミスなしに挑戦！`;
  if(stage===puzzles.length-1){
   try{if(score>best){best=score;localStorage.setItem(bestKey,String(best))}}catch(error){console.warn("最高記録を保存できませんでした",error)}
   $("end-score").replaceChildren();const strong=document.createElement("b");strong.textContent=score.toLocaleString("ja-JP");$("end-score").append("今回のスコア ",strong," 点");
-  $("game-over").showModal();tone([523,659,784,988,1175],.12,.46);return;
+  $("end-best").textContent=`最高記録 ${best.toLocaleString("ja-JP")} 点`;
+  $("end-goal").textContent=goal;$("game-over").showModal();return;
  }
  $("clear-title").textContent=`ステージ ${stage+1} クリア！`;
- $("clear-sub").textContent=`${puzzles[stage].length}つの仲間を見つけたよ。ひと息ついたら、次の泡へ。`;
+ $("clear-sub").textContent=`${puzzles[stage].length}つの仲間がそろい、曲が完成したよ。`;
+ $("clear-goal").textContent=goal;
  const list=$("solved-list");list.replaceChildren();
  for(const group of puzzles[stage]){const row=document.createElement("div");row.className="solved-row";const name=document.createElement("b"),words=document.createElement("span");name.textContent=group.category;words.textContent=group.words.join(" ・ ");row.append(name,words);list.append(row)}
- $("round-clear").showModal();tone([587,740,880,1175],.11,.42);
+ $("round-clear").showModal();
 }
-$("continue").addEventListener("click",()=>{$("round-clear").close();stage++;loadStage();showToast("新しいステージへようこそ！",1800);tone([440,587,740],.1,.24)});
+$("continue").addEventListener("click",()=>{$("round-clear").close();stage++;loadStage();showToast("新しいステージへようこそ！",1800);gameAudio.play("next")});
 $("round-clear").addEventListener("cancel",event=>event.preventDefault());$("game-over").addEventListener("cancel",event=>event.preventDefault());
 $("play-again").addEventListener("click",beginAgain);
-$("sound").addEventListener("click",()=>{
- muted=!muted;const icon=$("sound-icon");icon.setAttribute("href",muted?"#icon-mute":"#icon-sound");$("sound").setAttribute("aria-label",muted?"音を鳴らす":"音を消す");$("sound").setAttribute("aria-pressed",String(!muted));if(!muted)tone([587,784]);else if(audio)audio.suspend();
-});
+const clearMusicButtons=document.querySelectorAll(".clear-music");
+function toggleSound(){
+ const muted=gameAudio.toggleMute();
+ $("sound-icon").setAttribute("href",muted?"#icon-mute":"#icon-sound");
+ $("sound").setAttribute("aria-label",muted?"音を鳴らす":"音を消す");$("sound").setAttribute("aria-pressed",String(!muted));
+ for(const button of clearMusicButtons)button.textContent=muted?"音を入れて完成曲を聴く":"曲と効果音を止める";
+}
+$("sound").addEventListener("click",toggleSound);
+for(const button of clearMusicButtons)button.addEventListener("click",toggleSound);
 addEventListener("keydown",event=>{
- if(event.key==="Escape"&&document.querySelector("dialog[open]"))return;
+ if(document.querySelector("dialog[open]"))return;
  if(event.key.toLowerCase()==="h"&&!event.repeat)giveHint();
 });
 loadStage();

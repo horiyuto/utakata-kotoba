@@ -74,6 +74,7 @@ dialog h2{margin:0 0 12px;text-align:center;font-size:24px;letter-spacing:.08em;
 dialog p{font-size:14px;line-height:1.85;color:#dce5fc;margin:9px 0}dialog strong{color:#a8f3ff}
 .dialog-button{width:100%;min-height:44px;border-radius:13px;border:1px solid #e0dbff8c;background:linear-gradient(115deg,#7166ef,#6e9cf4);font-weight:900;margin-top:12px}
 .dialog-sub{display:block;margin:10px auto 0;border:0;background:transparent;color:#c5d4fb;font-size:13px;padding:8px}
+.clear-note{text-align:center}.clear-music{display:flex;min-height:38px;margin:12px auto 0}
 #solved-list{display:grid;gap:7px;margin:15px 0}.solved-row{padding:9px 12px;border:1px solid #d9e8ff2b;border-radius:12px;background:#ffffff08}.solved-row b{color:#aaf3e4;font-size:13px}.solved-row span{display:block;color:#cad5f2;font-size:12px;margin-top:3px}
 #end-score{text-align:center;color:#cad6fa;font-size:14px}#end-score b{font-size:32px;color:var(--gold)}
 @keyframes bob{from{transform:translateY(-3px) rotate(-1deg)}to{transform:translateY(3px) rotate(1deg)}}
@@ -105,7 +106,7 @@ dialog p{font-size:14px;line-height:1.85;color:#dce5fc;margin:9px 0}dialog stron
  <section class="play-area" aria-label="パズル盤">
   <div class="scoreline"><span class="score-left"><span class="gem">✧</span> 4つの言葉で仲間が完成</span><span class="score-right">発見 <b id="sets">0</b> / <span id="sets-total">6</span></span></div>
   <div class="board" id="board" role="group" aria-label="言葉の泡。仲間の泡どうしをドラッグして重ねます"></div>
-  <div class="progress-wrap"><span class="progress-title">仲間さがし</span><div class="progress" id="progress" aria-label="完成した仲間"></div></div>
+  <div class="progress-wrap"><span class="progress-title" id="music-progress">曲のパート 0/6</span><div class="progress" id="progress" aria-label="完成した仲間"></div></div>
   <div id="toast" role="status" aria-live="polite"></div>
  </section>
  <footer>
@@ -122,11 +123,12 @@ dialog p{font-size:14px;line-height:1.85;color:#dce5fc;margin:9px 0}dialog stron
  <symbol id="icon-mix" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3m-3-3 3 3-3 3M4 17h3c2 0 3-2 4-4m3-5c1-1 2-1 3-1h3m-3-3 3 3-3 3"/></symbol>
  <symbol id="icon-restart" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-2v-5h5"/></symbol>
 </svg>
-<dialog id="guide"><h2>あそびかた</h2><p>言葉の泡をドラッグして重ね、<strong>同じ仲間の言葉を4つ</strong>集めましょう。仲間のヒントは、そろったあとにわかります。</p><p>泡を<strong>ドラッグ</strong>するか、ひとつずつタップして選び、もうひとつをタップ。間違えても大丈夫。時間制限もペナルティもありません。</p><p>「ヒント」は、同じ仲間の泡を光らせます。最初に見える5組を完成させると、新しい泡がひと組ずつ現れます。隠れた仲間も合わせて6組完成させると次のステージへ進みます。</p><button class="dialog-button" id="close-help">わかった</button></dialog>
-<dialog id="round-clear"><h2 id="clear-title">仲間を発見！</h2><p id="clear-sub" style="text-align:center"></p><div id="solved-list"></div><button class="dialog-button" id="continue">次のステージへ</button></dialog>
+<dialog id="guide"><h2>あそびかた</h2><p>言葉の泡をドラッグして重ね、<strong>同じ仲間の言葉を4つ</strong>集めましょう。仲間のヒントは、そろったあとにわかります。</p><p>泡を<strong>ドラッグ</strong>するか、ひとつずつタップして選び、もうひとつをタップ。間違えても大丈夫。時間制限はなく、間違えても遊びつづけられます。</p><p>「ヒント」は、同じ仲間の泡を光らせます。最初のひと組がそろうと、新しい泡が現れます。仲間を見つけるたびに曲のパートが増え、<strong>6組で曲が完成</strong>します。ミスなしでのクリアにも挑戦してみましょう。</p><button class="dialog-button" id="close-help">わかった</button></dialog>
+<dialog id="round-clear" aria-labelledby="clear-title" autofocus><h2 id="clear-title">仲間を発見！</h2><p class="clear-note" id="clear-sub"></p><p class="clear-note" id="clear-goal"></p><button class="small-btn clear-music">曲と効果音を止める</button><div id="solved-list"></div><button class="dialog-button" id="continue">次のステージへ</button></dialog>
 <dialog id="restart-dialog"><h2>やりなおす？</h2><p style="text-align:center">このステージの泡とスコアをリセットします。</p><button class="dialog-button" id="restart-yes">最初からあそぶ</button><button class="dialog-sub" id="restart-cancel">このままつづける</button></dialog>
-<dialog id="game-over"><h2>ぜんぶ発見！</h2><div id="end-score"></div><p style="text-align:center">ことばの泡を見つけてくれてありがとう。</p><button class="dialog-button" id="play-again">もう一度あそぶ</button></dialog>
+<dialog id="game-over" aria-labelledby="end-title" autofocus><h2 id="end-title">ぜんぶ発見！</h2><div id="end-score"></div><p class="clear-note" id="end-best"></p><p class="clear-note" id="end-goal"></p><p class="clear-note">ことばの泡を見つけてくれてありがとう。</p><button class="small-btn clear-music">曲と効果音を止める</button><button class="dialog-button" id="play-again">もう一度あそぶ</button></dialog>
 <script src="puzzles.js"></script>
+<script src="audio.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
