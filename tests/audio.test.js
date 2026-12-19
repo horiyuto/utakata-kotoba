@@ -8,13 +8,22 @@ const source=readFileSync(require.resolve("../audio.js"),"utf8");
 
 function setup(initialState="running"){
  const document=Object.assign(new EventTarget(),{hidden:false});
- const notes=[], tracks=[], intervals=new Set(), resumes=[];
- let clock=0, contexts=0;
- const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+ const notes=[], tracks=[], intervals=new Set(), resumes=[], sources=[], warnings=[];
+ let clock=0, contexts=0, finishLoad;
+ const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}});
  class AudioContext extends EventTarget {
   constructor(){super();contexts++;this.destination={};this.state=initialState}
   get currentTime(){return clock}
   createPeriodicWave(){return {}}
+  async decodeAudioData(){return {duration:96}}
+  createBufferSource(){
+   const source={
+    connect:destination=>destination,disconnect(){},
+    start(time,offset){source.offset=offset;sources.push(source)},
+    stop(time){source.stopped=time}
+   };
+   return source;
+  }
   createGain(){
    const track={gain:param(),connect:destination=>{
     track.destination=destination;
@@ -39,16 +48,70 @@ function setup(initialState="running"){
    }));
   }
  }
+ const window=Object.assign(new EventTarget(),{AudioContext,location:{protocol:"https:"}});
  const audio=vm.runInNewContext(source+"\ngameAudio",{
-  window:{AudioContext},document,console,
+  window,document,console:{warn:(message,error)=>warnings.push(error.message)},
+  fetch:()=>new Promise(resolve=>{finishLoad=resolve}),
   setInterval:tick=>{intervals.add(tick);return tick},clearInterval:tick=>intervals.delete(tick)
  });
  return {
-  audio,notes,tracks,intervals,resumes,get contexts(){return contexts},get clock(){return clock},
+  audio,notes,tracks,intervals,resumes,sources,warnings,get contexts(){return contexts},get clock(){return clock},
+  tap(){document.dispatchEvent(new Event("click"))},
+  page(event){window.dispatchEvent(new Event(event))},
+  async load(status=200){
+   finishLoad({ok:status===200,status,arrayBuffer:async()=>new ArrayBuffer(1)});
+   await new Promise(resolve=>setImmediate(resolve));
+  },
   visible(show){document.hidden=!show;document.dispatchEvent(new Event("visibilitychange"))},
   advance(seconds){for(let i=0;i<Math.round(seconds/.025);i++){clock+=.025;for(const tick of intervals)tick()}}
  };
 }
+
+test("first tap starts one continuous recording across discoveries, finale and stage reset",async()=>{
+ const p=setup();
+ p.page("pageshow");
+ assert.equal(p.contexts,0);
+ p.tap();
+ await p.load();
+ assert.equal(p.sources.length,1);
+ assert.equal(p.sources[0].loop,true);
+ assert.equal(p.intervals.size,0);
+ for(let i=1;i<=6;i++){p.tap();p.audio.discover(i);p.advance(3)}
+ assert.equal(p.intervals.size,1);
+ p.audio.reset();p.audio.play("next");
+ assert.equal(p.intervals.size,0);
+ assert.equal(p.sources.length,1);
+ assert.equal(p.sources[0].stopped,undefined);
+});
+
+test("late decode respects mute and pauses the shared loop clock during page transitions",async()=>{
+ const p=setup();
+ p.audio.discover(1);p.advance(97);
+ p.audio.toggleMute();p.advance(3);
+ await p.load();
+ assert.equal(p.sources.length,0);
+ p.audio.toggleMute();
+ assert.ok(Math.abs(p.sources[0].offset-1)<.001);
+ p.advance(2);p.page("pagehide");
+ assert.ok(p.sources[0].stopped<=p.clock+.025);
+ p.visible(false);p.advance(4);p.visible(true);
+ assert.equal(p.sources.length,1);
+ p.page("pageshow");p.visible(true);
+ assert.equal(p.sources.length,2);
+ assert.ok(Math.abs(p.sources[1].offset-3)<.001);
+ assert.equal(p.intervals.size,1);
+});
+
+test("a failed recording request still allows cues and the six playable parts",async()=>{
+ const p=setup();
+ p.tap();await p.load(404);
+ assert.deepEqual(p.warnings,["HTTP 404"]);
+ p.audio.play("pair");
+ assert.equal(p.notes.length,2);
+ p.audio.discover(6);p.advance(6);
+ assert.equal(p.sources.length,0);
+ assert.ok(p.notes.some(note=>note.started>4));
+});
 
 test("two- and three-word cues stay separate from the music",()=>{
  const {audio,notes,intervals}=setup();
@@ -88,6 +151,7 @@ test("unmuting after muted discoveries starts music even without an existing aud
  player.audio.toggleMute();
  assert.equal(player.contexts,1);
  assert.equal(player.intervals.size,1);
+ player.advance(3);
  assert.ok(player.notes.some(note=>note.type==="triangle"));
 });
 
@@ -104,6 +168,7 @@ test("hiding, muting and resetting cancel scheduled notes without duplicating pl
  player.visible(true);
  player.visible(true);
  assert.equal(player.intervals.size,1);
+ player.advance(3);
  assert.ok(player.notes.slice(previousCount).some(note=>note.type==="triangle"));
  player.audio.toggleMute();
  assert.equal(player.intervals.size,0);

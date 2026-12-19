@@ -1,18 +1,23 @@
 "use strict";
 
 const gameAudio = (() => {
- const stepTime=60/72/2, stepsPerBar=6, leadIn=.04;
+ // 3/4 at 60 BPM. One letter per bar of the 96-second recording.
+ const score="CCeeFFGG"+"aaeeddGG"+"FFeaddBG"+"CCaaFdGG";
+ const stepTime=.5, stepsPerBar=6, leadIn=.04;
  const parts=[
-  ["keys",1.9,.075],["pad",5.9,.026],["drop",.9,.045],
-  ["bass",2.5,.047],["lead",2.8,.047],["echo",1.6,.036]
+  ["keys",3.1,.034],["pad",6.4,.012],["drop",1.4,.018],
+  ["bass",4.3,.027],["lead",3.7,.021],["echo",2.3,.018]
  ];
- // Cmaj9 / Am9 / Fmaj9 / G6, in 3/4. Each row follows the part order above; 0 is a rest.
- const bars=[
-  [[60,0,67,71,0,74],[[52,55,59]],[0,79,0,0,83],[36,0,0,0,43],[76,0,0,74,0,71],[0,0,0,0,67,69]],
-  [[57,0,64,67,0,71],[[52,55,60]],[0,76,0,0,79],[33,0,0,0,40],[72,0,0,76,0,79],[0,0,71,0,0,72]],
-  [[53,0,60,64,0,67],[[48,57,64]],[0,81,0,0,84],[41,0,0,0,48],[81,0,0,79,0,76],[0,0,72,0,0,74]],
-  [[55,0,62,69,0,71],[[50,55,59]],[0,74,0,0,79],[31,0,0,0,43],[74,0,0,71,0,67],[0,0,69,0,0,71]]
- ];
+ // The six discovery parts follow the same harmony as the glass and bowed pads.
+ const bars={
+  C:[[60,0,0,67],[[52,55,59]],[0,0,0,0,83],[36],[76,0,74],[0,0,0,0,67,71]],
+  e:[[59,0,64],[[50,55,59]],[0,79],[40],[0,0,71,0,67],[0,0,0,74]],
+  F:[[57,0,0,64],[[48,57,64]],[0,0,0,0,81],[41],[72,0,0,69],[0,0,67,0,76]],
+  G:[[55,0,62],[[50,55,59]],[0,74],[43],[0,0,67,0,71],[0,0,0,69,0,74]],
+  a:[[60,0,0,67],[[52,55,60]],[0,0,0,76],[33],[72,0,0,71],[0,0,64,0,67]],
+  d:[[57,0,65],[[48,53,57]],[0,0,0,0,84],[38],[69,0,0,72],[0,0,76,0,69]],
+  B:[[58,0,0,65],[[50,53,57]],[0,77],[34],[0,0,74,0,72],[0,0,0,69]]
+ };
  const cues={
   pair:[["drop",79,0,.19,.085],["drop",83,.09,.24,.055]],
   trio:[["keys",72,0,.32,.075],["keys",76,.075,.36,.078],["drop",79,.15,.37,.075]],
@@ -28,8 +33,9 @@ const gameAudio = (() => {
   on:[["drop",74,0,.19,.06],["drop",79,.08,.23,.05]]
  };
  let context, keyWave, resumeRequest, music, effects, pendingCue;
- let muted=false, unlocked=0, timer=null, step=0, nextStep=0, startDelay=leadIn;
- const allowed=()=>!muted&&!document.hidden;
+ let muted=false, away=false, unlocked=0, timer=null, step=0, startDelay=leadIn;
+ let recording, ambient, origin=null, position=0;
+ const allowed=()=>!muted&&!away&&!document.hidden;
  const playing=()=>allowed()&&context?.state==="running";
  const frequency=midi=>440*2**((midi-69)/12);
 
@@ -37,6 +43,14 @@ const gameAudio = (() => {
   const bus=context.createGain();
   bus.connect(context.destination);
   return {bus,voices:new Set(),retired:false};
+ }
+ function connect(track,source,envelope){
+  source.connect(envelope).connect(track.bus);
+  track.voices.add(source);
+  source.onended=()=>{
+   source.disconnect();envelope.disconnect();track.voices.delete(source);
+   if(track.retired&&!track.voices.size)track.bus.disconnect();
+  };
  }
  function note(track,voice,pitch,at,length,level){
   const oscillator=context.createOscillator(), envelope=context.createGain();
@@ -48,12 +62,7 @@ const gameAudio = (() => {
   envelope.gain.exponentialRampToValueAtTime(level,at+(voice==="pad"?.25:voice==="lead"?.046:.01));
   if(voice==="pad")envelope.gain.exponentialRampToValueAtTime(level*.65,at+length*.72);
   envelope.gain.exponentialRampToValueAtTime(.0001,at+length);
-  oscillator.connect(envelope).connect(track.bus);
-  track.voices.add(oscillator);
-  oscillator.onended=()=>{
-   oscillator.disconnect();envelope.disconnect();track.voices.delete(oscillator);
-   if(track.retired&&!track.voices.size)track.bus.disconnect();
-  };
+  connect(track,oscillator,envelope);
   oscillator.start(at);oscillator.stop(at+length+.01);
  }
  function retire(track){
@@ -62,32 +71,52 @@ const gameAudio = (() => {
   if(!track.voices.size){track.bus.disconnect();return}
   const now=context.currentTime;
   track.bus.gain.setTargetAtTime(0,now,.004);
-  for(const oscillator of track.voices)oscillator.stop(now+.025);
+  for(const source of track.voices)source.stop(now+.025);
  }
- function stopMusic(){
+ function stopParts(){
   clearInterval(timer);timer=null;retire(music);music=null;startDelay=leadIn;
  }
  function stopEffects(){
   retire(effects);effects=null;pendingCue=null;
  }
- function silence(){stopMusic();stopEffects()}
+ function silence(){
+  if(origin!==null){position=context.currentTime-origin;origin=null}
+  retire(ambient);ambient=null;stopParts();stopEffects();
+ }
+ async function loadRecording(){
+  try{
+   const response=await fetch("minamo.flac");
+   if(!response.ok)throw new Error(`HTTP ${response.status}`);
+   recording=await context.decodeAudioData(await response.arrayBuffer());
+  }catch(error){
+   console.warn("伴奏を読み込めませんでした。発見パートと効果音のみ再生します",error);
+   return;
+  }
+  syncPlayback();
+ }
+ function startAmbient(){
+  const source=context.createBufferSource(), envelope=context.createGain();
+  source.buffer=recording;source.loop=true;
+  ambient=makeTrack();connect(ambient,source,envelope);
+  const now=context.currentTime;
+  envelope.gain.setValueAtTime(0,now);
+  envelope.gain.linearRampToValueAtTime(.23,now+.35);
+  source.start(now,(now-origin)%recording.duration);
+ }
  function tick(){
   if(!playing())return;
-  const now=context.currentTime, cycle=bars.length*stepsPerBar;
+  const now=context.currentTime;
   // Skip overdue notes if the browser throttled the timer instead of playing them in a burst.
-  if(nextStep<now){
-   const skipped=Math.ceil((now-nextStep)/stepTime);
-   nextStep+=skipped*stepTime;step=(step+skipped)%cycle;
-  }
-  while(nextStep<now+.12){
-   const bar=bars[Math.floor(step/stepsPerBar)], pulse=step%stepsPerBar;
+  step=Math.max(step,Math.ceil((now-origin)/stepTime));
+  while(origin+step*stepTime<now+.12){
+   const bar=bars[score[Math.floor(step/stepsPerBar)%score.length]], pulse=step%stepsPerBar;
    for(let i=0;i<unlocked;i++){
     const pitches=bar[i][pulse];
     if(!pitches)continue;
     const [voice,length,level]=parts[i];
-    for(const pitch of Array.isArray(pitches)?pitches:[pitches])note(music,voice,pitch,nextStep,length*stepTime,level);
+    for(const pitch of Array.isArray(pitches)?pitches:[pitches])note(music,voice,pitch,origin+step*stepTime,length*stepTime,level);
    }
-   nextStep+=stepTime;step=(step+1)%cycle;
+   step++;
   }
  }
  function syncPlayback(){
@@ -98,8 +127,12 @@ const gameAudio = (() => {
    for(const [voice,pitch,offset,length,level] of cues[pendingCue])note(effects,voice,pitch,at+offset,length,level);
    pendingCue=null;
   }
+  if(!recording&&!unlocked)return;
+  // Keep a single sample clock across late loads, discoveries and stage changes.
+  origin??=context.currentTime-position;
+  if(recording&&!ambient)startAmbient();
   if(!unlocked||timer!==null)return;
-  music=makeTrack();step=0;nextStep=context.currentTime+startDelay;startDelay=leadIn;
+  music=makeTrack();step=Math.ceil((context.currentTime+startDelay-origin)/stepTime);startDelay=leadIn;
   tick();timer=setInterval(tick,25);
  }
  function wake(fromGesture=false){
@@ -128,6 +161,7 @@ const gameAudio = (() => {
   context.addEventListener("statechange",()=>{
    if(context.state==="running")syncPlayback();else silence();
   });
+  if(window.location.protocol!=="file:")loadRecording();
   return true;
  }
  function play(cue){
@@ -137,7 +171,7 @@ const gameAudio = (() => {
  function discover(count){
   unlocked=count;
   if(count<parts.length){play("bloom");return}
-  silence();
+  stopParts();stopEffects();
   if(allowed())startDelay=1.08;
   play("finale");
  }
@@ -151,5 +185,8 @@ const gameAudio = (() => {
  document.addEventListener("visibilitychange",()=>{
   if(document.hidden)silence();else wake();
  });
- return {play,discover,toggleMute,reset(){unlocked=0;silence()}};
+ document.addEventListener("click",()=>{if(!playing())wake(true)});
+ window.addEventListener("pagehide",()=>{away=true;silence()});
+ window.addEventListener("pageshow",()=>{away=false;wake()});
+ return {play,discover,toggleMute,reset(){unlocked=0;stopParts();stopEffects()}};
 })();
